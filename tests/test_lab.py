@@ -356,7 +356,7 @@ from src.lab_screens import DrawnScreen, round_eight_screens
 def frames(screen):
     drawn = DrawnScreen(screen)
     for offset in range(FRAME_DASH_LENGTH + FRAME_GAP_LENGTH):
-        drawn._current._draw_frame(drawn._current._wmp_frame.bitmap, offset)
+        drawn._current._draw_frame(drawn._current._frame.bitmap, offset)
         yield render_pixels(drawn.group)
 
 print(json.dumps([
@@ -398,14 +398,14 @@ def lit():
         for i, c in enumerate(render_pixels(drawn.group)) if c
     }
 
-manager._wmp_frame.hidden = True
+manager._frame.hidden = True
 name_pixels = lit()
-manager._wmp_frame.hidden = False
+manager._frame.hidden = False
 for l in names:
     l.hidden = True
 touching = []
 for offset in range(FRAME_DASH_LENGTH + FRAME_GAP_LENGTH):
-    manager._draw_frame(manager._wmp_frame.bitmap, offset)
+    manager._draw_frame(manager._frame.bitmap, offset)
     for x, y in lit():
         if any((x + dx, y + dy) in name_pixels for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
             touching.append([offset, x, y])

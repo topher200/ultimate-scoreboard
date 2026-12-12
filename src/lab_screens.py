@@ -7,6 +7,7 @@ from adafruit_display_text import label
 from src.display_manager import (
     DISPLAY_HEIGHT,
     DISPLAY_WIDTH,
+    FRAME_MARCH_SECONDS,
     FRAME_WIDTH,
     GENDER_MATCHUP,
     GENDER_MATCHUP_COUNTER,
@@ -18,7 +19,6 @@ from src.display_manager import (
     RIGHT_TEAM_COLOR,
     RIGHT_TEAM_SCORE,
     RIGHT_TEAM_SCORE_BOLD,
-    WMP_FRAME_MARCH_SECONDS,
     DisplayManager,
     frame_pixels,
 )
@@ -476,7 +476,7 @@ def _current_scoreboard(screen: Screen) -> tuple:
         group = display_manager._main_group
         for element_id in (LEFT_TEAM, RIGHT_TEAM):
             group.append(group.pop(group.index(labels[element_id])))
-    display_manager.march_wmp_frame()
+    display_manager.march_frame()
     return display_manager, capture.root_group
 
 
@@ -497,7 +497,7 @@ def _set_frame_widths(display_manager, top: int, sides: int, bottom: int) -> Non
 
 def _keep_frame_pixels(display_manager, pixels, distances, keep) -> None:
     """Draw the WMP frame of `display_manager` on only the `pixels` where `keep(x, y)`."""
-    bitmap = display_manager._wmp_frame.bitmap
+    bitmap = display_manager._frame.bitmap
     kept = [i for i, (x, y) in enumerate(pixels) if keep(x, y)]
     for x, y in pixels:
         bitmap[x, y] = 0
@@ -720,12 +720,12 @@ class DrawnScreen:
     def animate(self, elapsed: float) -> None:
         """Move the gender indicator to where it is `elapsed` seconds after the screen showed."""
         if self._current is not None:
-            self._current.animate_wmp_frame()
+            self._current.animate_frame()
             return
         motion = self.screen.motion
         if motion in {MOTION_MARCH, MOTION_MARCH_THEN_HOLD}:
             step = int(elapsed / MARCH_STEP_SECONDS) % (DASH_LENGTH + DASH_GAP)
-            if motion == MOTION_MARCH_THEN_HOLD and elapsed >= WMP_FRAME_MARCH_SECONDS:
+            if motion == MOTION_MARCH_THEN_HOLD and elapsed >= FRAME_MARCH_SECONDS:
                 step = 0
             if step != self._step:
                 self._step = step

@@ -164,7 +164,7 @@ display_manager.set_gender_matchup(GenderManager.GENDER_WMP, 1)
 display_manager.set_team_names("Flick", "Bluff")
 root = matrixportal.display.root_group
 names = [display_manager._labels[LEFT_TEAM], display_manager._labels[RIGHT_TEAM]]
-frame = display_manager._wmp_frame
+frame = display_manager._frame
 
 def lit(shown):
     for item in root:

@@ -9,6 +9,7 @@ from src.settings_store import (
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
     RIGHT_TEAM_NAME,
+    SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
 )
 from src.timing_indicator import TimingIndicatorManager
@@ -116,7 +117,9 @@ class GameController:
         log(f"Team names: {left_team} vs {right_team}")
         self.set_team_names(left_team, right_team)
         self._display_manager.set_frame_options(
-            settings[SHOW_WMP_FRAME], settings[MARCH_WMP_FRAME]
+            settings[SHOW_WMP_FRAME],
+            settings[SHOW_MMP_FRAME],
+            settings[MARCH_WMP_FRAME],
         )
 
     def take_points_scored(self) -> int:
@@ -135,7 +138,7 @@ class GameController:
         self._redraw_scores()
         self._print_score("Score")
         self._update_gender_matchup_display()
-        self._display_manager.march_wmp_frame()
+        self._display_manager.march_frame()
         self._refresh_timing_indicator()
 
     def _print_score(self, prefix: str) -> None:

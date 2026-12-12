@@ -7,12 +7,14 @@ from src.log import WARNING, log
 LEFT_TEAM_NAME = "left_team_name"
 RIGHT_TEAM_NAME = "right_team_name"
 SHOW_WMP_FRAME = "show_wmp_frame"
+SHOW_MMP_FRAME = "show_mmp_frame"
 MARCH_WMP_FRAME = "march_wmp_frame"
 
 DEFAULT_SETTINGS = {
     LEFT_TEAM_NAME: "AWAY",
     RIGHT_TEAM_NAME: "HOME",
     SHOW_WMP_FRAME: True,
+    SHOW_MMP_FRAME: False,
     MARCH_WMP_FRAME: True,
 }
 

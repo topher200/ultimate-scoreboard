@@ -30,10 +30,10 @@ RIGHT_TEAM_COLOR = 0xFFFFFF  # HOME team color (white)
 # Team names at 2/3 brightness, so the scores stand out
 LEFT_TEAM_NAME_COLOR = 0xAAAA00
 RIGHT_TEAM_NAME_COLOR = 0xAAAAAA
-MMP_GENDER_MATCHUP_COLOR = 0xFF00FF  # magenta
-WMP_GENDER_MATCHUP_COLOR = 0x00FFFF  # cyan
-WMP_FRAME_MARCH_SECONDS = 30.0
-WMP_FRAME_MARCH_STEP_SECONDS = 0.1
+MMP_GENDER_MATCHUP_COLOR = 0x00FFFF  # cyan
+WMP_GENDER_MATCHUP_COLOR = 0xFF00FF  # magenta
+FRAME_MARCH_SECONDS = 30.0
+FRAME_MARCH_STEP_SECONDS = 0.1
 FRAME_WIDTH = 3
 FRAME_DASH_LENGTH = 5
 FRAME_GAP_LENGTH = 3
@@ -72,8 +72,8 @@ RIGHT_JUSTIFY_ANCHOR_POINT = (1.0, 0.0)
 TIMING_INDICATOR_X_POSITION = DISPLAY_WIDTH - TEXT_INSET - TIMING_INDICATOR_PIXEL_COUNT
 # The row between the scores and the frame's bottom edge
 TIMING_INDICATOR_Y_POSITION = DISPLAY_HEIGHT - FRAME_WIDTH - 1
-# The row for an MMP point, which has no frame
-MMP_TIMING_INDICATOR_Y_POSITION = DISPLAY_HEIGHT - 2
+# The row when the point has no frame
+UNFRAMED_TIMING_INDICATOR_Y_POSITION = DISPLAY_HEIGHT - 2
 TIMING_INDICATOR_COLOR = 0xFFFFFF
 
 # Update screen constants
@@ -303,8 +303,11 @@ class DisplayManager:
     def __init__(self, matrixportal: MatrixPortalLike):
         self._labels: dict[str, label.Label] = {}
         self._show_wmp_frame = True
-        self._march_wmp_frame_enabled = True
+        self._show_mmp_frame = False
+        self._march_frame_enabled = True
         self._is_wmp = False
+        # The frame stays hidden until the first matchup is set
+        self._has_matchup = False
         self._main_group = displayio.Group()
 
         for (
@@ -353,17 +356,17 @@ class DisplayManager:
     def set_gender_matchup(self, gender: str, count: int) -> None:
         """Show the gender's first letter over the count, colored by gender.
 
-        A WMP point also frames the screen, with its dashes held still. An MMP
-        point moves the timing dots down into the frame's space.
+        If that gender's frame is turned on, it frames the screen in the same
+        color, with its dashes held still. Without a frame, the timing dots move
+        down into the frame's space.
         """
         is_wmp = gender == GenderManager.GENDER_WMP
         color = WMP_GENDER_MATCHUP_COLOR if is_wmp else MMP_GENDER_MATCHUP_COLOR
         self._is_wmp = is_wmp
+        self._has_matchup = True
+        self._frame_palette[1] = color
         self._update_frame_visibility()
-        self._timing_indicator.y = (
-            TIMING_INDICATOR_Y_POSITION if is_wmp else MMP_TIMING_INDICATOR_Y_POSITION
-        )
-        self._wmp_frame_march_start = -WMP_FRAME_MARCH_SECONDS
+        self._frame_march_start = -FRAME_MARCH_SECONDS
         for element_id, text in (
             (GENDER_MATCHUP, gender[:1]),
             (GENDER_MATCHUP_COUNTER, str(count)),
@@ -371,16 +374,31 @@ class DisplayManager:
             self._labels[element_id].text = text
             self._labels[element_id].color = color
 
-    def set_frame_options(self, show_wmp_frame: bool, march_wmp_frame: bool) -> None:
-        """Choose whether the WMP frame shows and whether its dashes march."""
+    def set_frame_options(
+        self, show_wmp_frame: bool, show_mmp_frame: bool, march_frame: bool
+    ) -> None:
+        """Choose which genders' points show a frame and whether its dashes march."""
         self._show_wmp_frame = show_wmp_frame
-        self._march_wmp_frame_enabled = march_wmp_frame
-        if not march_wmp_frame:
-            self._wmp_frame_march_start = -WMP_FRAME_MARCH_SECONDS
+        self._show_mmp_frame = show_mmp_frame
+        self._march_frame_enabled = march_frame
+        if not march_frame:
+            self._frame_march_start = -FRAME_MARCH_SECONDS
         self._update_frame_visibility()
 
     def _update_frame_visibility(self) -> None:
-        self._wmp_frame.hidden = not (self._show_wmp_frame and self._is_wmp)
+        """Show the frame for the current gender if it's turned on.
+
+        Stays hidden until the first matchup is set.
+        """
+        if not self._has_matchup:
+            return
+        shown = self._show_wmp_frame if self._is_wmp else self._show_mmp_frame
+        self._frame.hidden = not shown
+        self._timing_indicator.y = (
+            TIMING_INDICATOR_Y_POSITION
+            if shown
+            else UNFRAMED_TIMING_INDICATOR_Y_POSITION
+        )
 
     def _setup_wifi_search(self) -> None:
         """Initialize a hidden, full-screen Wi-Fi icon and "Searching" that cover the scoreboard."""
@@ -466,7 +484,7 @@ class DisplayManager:
         self._update_notice.hidden = True
 
     def _setup_frames(self) -> None:
-        """Initialize a hidden WMP frame around the edge of the screen."""
+        """Initialize a hidden frame around the edge of the screen."""
         self._all_frame_pixels, self._all_frame_distances = frame_pixels(FRAME_WIDTH)
         self._frame_pixels = self._all_frame_pixels
         self._frame_distances = self._all_frame_distances
@@ -475,14 +493,15 @@ class DisplayManager:
         palette[0] = 0x000000
         palette[1] = WMP_GENDER_MATCHUP_COLOR
         palette.make_transparent(0)
-        self._wmp_frame = displayio.TileGrid(
+        self._frame_palette = palette
+        self._frame = displayio.TileGrid(
             displayio.Bitmap(DISPLAY_WIDTH, DISPLAY_HEIGHT, 2), pixel_shader=palette
         )
-        self._wmp_frame.hidden = True
-        self._main_group.append(self._wmp_frame)
-        self._wmp_frame_march_start = -WMP_FRAME_MARCH_SECONDS
-        self._wmp_frame_offset = -1
-        self.animate_wmp_frame()
+        self._frame.hidden = True
+        self._main_group.append(self._frame)
+        self._frame_march_start = -FRAME_MARCH_SECONDS
+        self._frame_offset = -1
+        self.animate_frame()
 
     def _draw_frame(self, bitmap: displayio.Bitmap, dash_offset: int) -> None:
         """Draw the frame as dashes shifted along the edge by `dash_offset`.
@@ -498,7 +517,7 @@ class DisplayManager:
             bitmap[pixels[i]] = 1 if lit else 0
 
     def _clear_frame_around_names(self) -> None:
-        """Keep the WMP frame dark within 1 px of each team name pixel."""
+        """Keep the frame dark within 1 px of each team name pixel."""
         near = set()
         if self._frame_clears_names:
             inner = range(FRAME_WIDTH + 1, DISPLAY_WIDTH - FRAME_WIDTH - 1)
@@ -512,7 +531,7 @@ class DisplayManager:
                     for dx in (-1, 0, 1):
                         for dy in (-1, 0, 1):
                             near.add((x + dx, y + dy))
-        bitmap = self._wmp_frame.bitmap
+        bitmap = self._frame.bitmap
         pixels = []
         distances = []
         for i, pixel in enumerate(self._all_frame_pixels):
@@ -523,27 +542,27 @@ class DisplayManager:
                 distances.append(self._all_frame_distances[i])
         self._frame_pixels = pixels
         self._frame_distances = distances
-        self._draw_frame(bitmap, self._wmp_frame_offset)
+        self._draw_frame(bitmap, self._frame_offset)
 
-    def march_wmp_frame(self) -> None:
-        """March dashes around the WMP frame for WMP_FRAME_MARCH_SECONDS, if enabled."""
-        if not self._march_wmp_frame_enabled:
+    def march_frame(self) -> None:
+        """March dashes around the frame for FRAME_MARCH_SECONDS, if enabled."""
+        if not self._march_frame_enabled:
             return
-        self._wmp_frame_march_start = time.monotonic()
+        self._frame_march_start = time.monotonic()
 
-    def animate_wmp_frame(self) -> None:
-        """Advance the WMP frame's dashes while they march, then hold them still."""
-        elapsed = time.monotonic() - self._wmp_frame_march_start
+    def animate_frame(self) -> None:
+        """Advance the frame's dashes while they march, then hold them still."""
+        elapsed = time.monotonic() - self._frame_march_start
         offset = (
-            int(elapsed / WMP_FRAME_MARCH_STEP_SECONDS)
+            int(elapsed / FRAME_MARCH_STEP_SECONDS)
             % (FRAME_DASH_LENGTH + FRAME_GAP_LENGTH)
-            if elapsed < WMP_FRAME_MARCH_SECONDS
+            if elapsed < FRAME_MARCH_SECONDS
             else 0
         )
-        if offset == self._wmp_frame_offset:
+        if offset == self._frame_offset:
             return
-        self._wmp_frame_offset = offset
-        self._draw_frame(self._wmp_frame.bitmap, offset)
+        self._frame_offset = offset
+        self._draw_frame(self._frame.bitmap, offset)
 
     def _setup_timing_indicator(self) -> None:
         """Initialize the timing indicator bar just inside the frame's bottom edge."""
