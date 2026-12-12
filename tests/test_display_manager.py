@@ -52,7 +52,7 @@ class TestDisplayManager:
         counter = display_manager._labels[GENDER_MATCHUP_COUNTER]
         assert (matchup.text, counter.text) == ("W", "2")
         assert matchup.color == counter.color == WMP_GENDER_MATCHUP_COLOR
-        assert not display_manager._wmp_frame.hidden
+        assert not display_manager._frame.hidden
 
     def test_set_gender_matchup_mmp(self, display_manager):
         display_manager.set_gender_matchup(GenderManager.GENDER_MMP, 1)
@@ -60,42 +60,86 @@ class TestDisplayManager:
         counter = display_manager._labels[GENDER_MATCHUP_COUNTER]
         assert (matchup.text, counter.text) == ("M", "1")
         assert matchup.color == counter.color == MMP_GENDER_MATCHUP_COLOR
-        assert display_manager._wmp_frame.hidden
+        assert display_manager._frame.hidden
 
     def test_frame_hides_when_turned_off(self, display_manager):
         display_manager.set_gender_matchup(GenderManager.GENDER_WMP, 2)
-        display_manager.set_frame_options(show_wmp_frame=False, march_wmp_frame=True)
-        assert display_manager._wmp_frame.hidden
+        display_manager.set_frame_options(
+            show_wmp_frame=False, show_mmp_frame=False, march_frame=True
+        )
+        assert display_manager._frame.hidden
 
-        display_manager.set_frame_options(show_wmp_frame=True, march_wmp_frame=True)
-        assert not display_manager._wmp_frame.hidden
+        display_manager.set_frame_options(
+            show_wmp_frame=True, show_mmp_frame=False, march_frame=True
+        )
+        assert not display_manager._frame.hidden
+
+    def test_wmp_is_pinker_than_mmp(self):
+        def red_minus_green(color):
+            return (color >> 16) - ((color >> 8) & 0xFF)
+
+        assert red_minus_green(WMP_GENDER_MATCHUP_COLOR) > red_minus_green(
+            MMP_GENDER_MATCHUP_COLOR
+        )
+
+    def test_frame_takes_the_color_of_the_gender(self, display_manager):
+        display_manager.set_frame_options(
+            show_wmp_frame=True, show_mmp_frame=True, march_frame=True
+        )
+        palette = display_manager._frame_palette
+
+        display_manager.set_gender_matchup(GenderManager.GENDER_WMP, 2)
+        assert palette[1] == WMP_GENDER_MATCHUP_COLOR
+
+        display_manager.set_gender_matchup(GenderManager.GENDER_MMP, 1)
+        assert palette[1] == MMP_GENDER_MATCHUP_COLOR
+        assert not display_manager._frame.hidden
+
+    def test_mmp_frame_moves_the_timing_indicator_back_inside(self, display_manager):
+        display_manager.set_gender_matchup(GenderManager.GENDER_MMP, 1)
+        assert display_manager._timing_indicator.y == DISPLAY_HEIGHT - 2
+
+        display_manager.set_frame_options(
+            show_wmp_frame=True, show_mmp_frame=True, march_frame=True
+        )
+        assert not display_manager._frame.hidden
+        assert display_manager._timing_indicator.y == DISPLAY_HEIGHT - FRAME_WIDTH - 1
+
+    def test_wmp_without_frame_moves_the_timing_indicator_down(self, display_manager):
+        display_manager.set_gender_matchup(GenderManager.GENDER_WMP, 2)
+        display_manager.set_frame_options(
+            show_wmp_frame=False, show_mmp_frame=True, march_frame=True
+        )
+        assert display_manager._timing_indicator.y == DISPLAY_HEIGHT - 2
 
     def test_frame_stays_hidden_until_the_first_matchup(self, display_manager):
-        display_manager.set_frame_options(show_wmp_frame=True, march_wmp_frame=True)
-        assert display_manager._wmp_frame.hidden
+        display_manager.set_frame_options(
+            show_wmp_frame=True, show_mmp_frame=False, march_frame=True
+        )
+        assert display_manager._frame.hidden
 
-    def test_wmp_frame_holds_still_when_marching_is_off(
-        self, display_manager, monkeypatch
-    ):
-        display_manager.set_frame_options(show_wmp_frame=True, march_wmp_frame=False)
-        display_manager.march_wmp_frame()
+    def test_frame_holds_still_when_marching_is_off(self, display_manager, monkeypatch):
+        display_manager.set_frame_options(
+            show_wmp_frame=True, show_mmp_frame=False, march_frame=False
+        )
+        display_manager.march_frame()
         start = display_manager_module.time.monotonic()
         monkeypatch.setattr(
             display_manager_module.time,
             "monotonic",
-            lambda: start + 3 * display_manager_module.WMP_FRAME_MARCH_STEP_SECONDS,
+            lambda: start + 3 * display_manager_module.FRAME_MARCH_STEP_SECONDS,
         )
-        display_manager.animate_wmp_frame()
-        assert display_manager._wmp_frame_offset == 0
+        display_manager.animate_frame()
+        assert display_manager._frame_offset == 0
 
     def test_frame_is_dashed_at_rest(self, display_manager):
-        bitmap = display_manager._wmp_frame.bitmap
+        bitmap = display_manager._frame.bitmap
         for y in range(FRAME_WIDTH):
             top_row = [bitmap[x, y] for x in range(16)]
             assert top_row == [1, 1, 1, 1, 1, 0, 0, 0] * 2
 
     def test_frame_lights_only_the_screen_edge(self, display_manager):
-        bitmap = display_manager._wmp_frame.bitmap
+        bitmap = display_manager._frame.bitmap
         right, bottom = DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1
         for y in range(DISPLAY_HEIGHT):
             for x in range(DISPLAY_WIDTH):
@@ -202,18 +246,18 @@ class TestFrameDrawingAllocations:
         )
         monkeypatch.setattr(display_manager_module, "zip", forbidden, raising=False)
 
-    def test_marching_wmp_frame(self, display_manager, monkeypatch):
-        display_manager.march_wmp_frame()
-        start = display_manager._wmp_frame_march_start
+    def test_marching_frame(self, display_manager, monkeypatch):
+        display_manager.march_frame()
+        start = display_manager._frame_march_start
         for step in range(1, 10):
             monkeypatch.setattr(
                 display_manager_module.time,
                 "monotonic",
                 lambda step=step: (
-                    start + step * display_manager_module.WMP_FRAME_MARCH_STEP_SECONDS
+                    start + step * display_manager_module.FRAME_MARCH_STEP_SECONDS
                 ),
             )
-            display_manager.animate_wmp_frame()
+            display_manager.animate_frame()
 
     def test_timing_indicator_update(self, display_manager):
         display_manager.update_timing_indicator(5)

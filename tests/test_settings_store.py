@@ -7,6 +7,7 @@ from src.settings_store import (
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
     RIGHT_TEAM_NAME,
+    SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
     SettingsStore,
 )
@@ -26,6 +27,7 @@ class TestSettingsStore:
             LEFT_TEAM_NAME: "Phoenix",
             RIGHT_TEAM_NAME: "Tigers",
             SHOW_WMP_FRAME: False,
+            SHOW_MMP_FRAME: True,
             MARCH_WMP_FRAME: False,
         }
         settings_store.save(saved)

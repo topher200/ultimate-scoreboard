@@ -16,7 +16,7 @@ We ran the legibility lab on a real field to find the colors, font, and layout t
 | MMP layout | Same places as WMP, with the timing dots 1 row above the bottom edge | 6, 7 |
 | Team names near the WMP frame | The frame stays dark within 1 px of each letter | 8 |
 
-The scoreboard uses all of these. Its colors are yellow and white for the teams, cyan for WMP, and magenta for the MMP label: yellow, cyan, and magenta are the three printer primaries, and each looks unlike the others. The timing dots are white, like the right team; that is a known compromise.
+The scoreboard uses all of these, except that it swaps the gender colors so WMP is the pinker of the two: magenta for WMP, including its frame, and cyan for MMP. A settings page checkbox adds a cyan frame for MMP points. Its colors are yellow and white for the teams, with magenta and cyan for the genders: yellow, cyan, and magenta are the three printer primaries, and each looks unlike the others. The timing dots are white, like the right team; that is a known compromise.
 
 ## What we learned
 

@@ -12,6 +12,7 @@ from src.settings_store import (
     DEFAULT_SETTINGS,
     LEFT_TEAM_NAME,
     RIGHT_TEAM_NAME,
+    SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
 )
 
@@ -58,7 +59,7 @@ class TestWmpFrameMarch:
 
     @staticmethod
     def _marching(display_manager):
-        return display_manager._wmp_frame_march_start > 0
+        return display_manager._frame_march_start > 0
 
     def test_boot_holds_dashes_still(self, game_controller, display_manager):
         game_controller.initialize_scores()
@@ -244,7 +245,19 @@ class TestGameControllerKeepsScore:
 
         game_controller.apply_settings({**DEFAULT_SETTINGS, SHOW_WMP_FRAME: False})
 
-        assert display_manager._wmp_frame.hidden
+        assert display_manager._frame.hidden
+
+    def test_apply_settings_shows_mmp_frame(
+        self, display_manager, game_controller, score_manager
+    ):
+        """Test that apply_settings shows the frame on an MMP point when SHOW_MMP_FRAME is on."""
+        score_manager.left_score = 1
+        game_controller.initialize_scores()
+        assert display_manager._frame.hidden
+
+        game_controller.apply_settings({**DEFAULT_SETTINGS, SHOW_MMP_FRAME: True})
+
+        assert not display_manager._frame.hidden
 
     async def test_toggle_gender_retries_joining_wifi(
         self, fake_network, game_controller, network_manager

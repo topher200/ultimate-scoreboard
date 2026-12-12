@@ -7,6 +7,7 @@ from src.settings_store import (
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
     RIGHT_TEAM_NAME,
+    SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
     SettingsStore,
 )
@@ -20,7 +21,8 @@ _FIELDS = (
 # (setting key, checkbox label)
 _CHECKBOXES = (
     (SHOW_WMP_FRAME, "Include the WMP border"),
-    (MARCH_WMP_FRAME, "Rotate the WMP border"),
+    (SHOW_MMP_FRAME, "Include the MMP border"),
+    (MARCH_WMP_FRAME, "Rotate the border"),
 )
 
 _PAGE = """<!doctype html>
