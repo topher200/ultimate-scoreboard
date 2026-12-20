@@ -41,24 +41,26 @@ class NetworkManager:
         self._display_manager = display_manager
         self._web_server = web_server
         self._page = page
+        self._host: str | None = None
         self._url: str | None = None
 
     @property
     def url(self) -> str | None:
-        """URL of the settings page, or None until the server starts."""
+        """URL of the settings page, or None while the board does not serve it."""
+        if self._host is None or self._network.ip_address() != self._host:
+            return None
         return self._url
 
     def connect(self) -> None:
-        """Join Wi-Fi, start the settings page, and show its QR code.
-
-        Does nothing once the settings page is up.
-        """
-        if self._url is not None:
+        """Join Wi-Fi if needed, serve the settings page at the board's address, and show its QR."""
+        if self.url is not None:
+            self._display_manager.show_qr_code(self.url)
             return
         self._display_manager.show_wifi_search()
         try:
             host = self._network.connect()
             self._url = self._web_server.start(host, SETTINGS_PAGE_PORT, self._page)
+            self._host = host
         except Exception as e:
             log(f"Failed to start the settings page: {e}", WARNING)
             return
@@ -70,7 +72,7 @@ class NetworkManager:
     async def serve(self) -> None:
         """Answer settings page requests forever."""
         while True:
-            if self._url is not None:
+            if self.url is not None:
                 try:
                     self._web_server.poll()
                 except Exception as e:

@@ -18,13 +18,16 @@ class WebServer:
         self._server: Server | None = None
 
     def start(self, host: str, port: int, page: PageLike) -> str:
-        """Start serving.
+        """Stop any earlier server, then start serving.
 
         :param host: IP address of the board, which the URL uses
         :param port: TCP port to listen on
         :param page: Page to serve at "/"; see WebServerLike.start
         :return: URL of the page
         """
+        if self._server is not None:
+            self._server.stop()
+            self._server = None
         server = Server(get_radio_socketpool(wifi.radio))
         server.socket_timeout = SOCKET_TIMEOUT
 

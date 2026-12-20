@@ -12,13 +12,19 @@ class FakeNetwork:
         """Initialize a fake network that joins Wi-Fi on the first try."""
         self.connect_error: Exception | None = None
         self.connect_count = 0
+        self.address: str | None = None
 
     def connect(self):
         """Return IP_ADDRESS, or raise connect_error if it is set."""
         self.connect_count += 1
         if self.connect_error is not None:
             raise self.connect_error
+        self.address = self.IP_ADDRESS
         return self.IP_ADDRESS
+
+    def ip_address(self):
+        """Return the address from the last join, or None after a test clears it."""
+        return self.address
 
 
 class FakeWebServer:
@@ -30,9 +36,11 @@ class FakeWebServer:
         self.host = None
         self.port = None
         self.poll_count = 0
+        self.start_count = 0
 
     def start(self, host, port, page):
         """Record the host, port, and page and return the URL."""
+        self.start_count += 1
         self.host = host
         self.port = port
         self.page = page

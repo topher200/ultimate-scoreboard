@@ -2,19 +2,25 @@
 
 import wifi
 
-from src.compat import Any
-
 
 class BoardNetwork:
-    """Wraps the MatrixPortal network and the board's Wi-Fi radio."""
+    """Joins one Wi-Fi network with the board's radio."""
 
-    def __init__(self, portal_network: Any):
+    def __init__(self, ssid: str | None, password: str | None):
         """Initialize BoardNetwork.
 
-        :param portal_network: MatrixPortal network that reads settings.toml
+        :param ssid: Name of the network to join
+        :param password: Password of the network
         """
-        self._portal_network = portal_network
+        self._ssid = ssid
+        self._password = password
 
     def connect(self) -> str:
-        self._portal_network.connect()
+        if not wifi.radio.connected:
+            wifi.radio.connect(self._ssid, self._password)
+        return str(wifi.radio.ipv4_address)
+
+    def ip_address(self) -> str | None:
+        if not wifi.radio.connected:
+            return None
         return str(wifi.radio.ipv4_address)

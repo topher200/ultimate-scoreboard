@@ -29,7 +29,6 @@ from src.memfault_chunks import (
     REBOOT_SOFTWARE,
     REBOOT_UNKNOWN,
 )
-from src.network_patches import apply_network_patches
 from src.ota_manager import DeviceInfo, OtaManager
 from src.telemetry import Telemetry, save_crash
 from src.web_server import WebServer
@@ -112,6 +111,13 @@ def create_memfault(managers) -> tuple[Telemetry | None, OtaManager | None]:
     return telemetry, ota_manager
 
 
+def board_network() -> BoardNetwork:
+    """Return a BoardNetwork that joins the Wi-Fi in settings.toml."""
+    return BoardNetwork(
+        os.getenv("CIRCUITPY_WIFI_SSID"), os.getenv("CIRCUITPY_WIFI_PASSWORD")
+    )
+
+
 async def enter_lab() -> None:
     request_lab(microcontroller.nvm)
     microcontroller.reset()
@@ -129,9 +135,6 @@ async def main():
     # Initialize hardware
     matrixportal = MatrixPortal(status_neopixel=board.NEOPIXEL, debug=True)
 
-    # Apply network patches for faster failure behavior
-    apply_network_patches(matrixportal)
-
     # Create keys from board
     keys = create_keys_from_board(board)
 
@@ -140,7 +143,7 @@ async def main():
             matrixportal,
             keys,
             microcontroller.nvm,
-            BoardNetwork(matrixportal.network),
+            board_network(),
             WebServer(),
             restart=leave_lab,
         )
@@ -151,7 +154,7 @@ async def main():
         matrixportal,
         keys,
         microcontroller.nvm,
-        BoardNetwork(matrixportal.network),
+        board_network(),
         WebServer(),
     )
 

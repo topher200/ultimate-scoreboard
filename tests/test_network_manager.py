@@ -31,13 +31,15 @@ class TestNetworkManagerConnect:
         assert network_manager.url == URL
         assert shows_qr_code(display_manager, URL)
 
-    def test_connect_does_nothing_once_settings_page_is_up(
-        self, network_manager, fake_network
+    def test_connect_shows_the_qr_code_again_without_joining_again(
+        self, network_manager, display_manager, fake_network
     ):
         network_manager.connect()
+        display_manager.hide_qr_code()
         network_manager.connect()
 
         assert fake_network.connect_count == 1
+        assert shows_qr_code(display_manager, URL)
 
     def test_wifi_search_shows_only_while_joining(
         self, network_manager, display_manager, fake_network
@@ -87,6 +89,35 @@ class TestNetworkManagerConnect:
 
         assert network_manager.url == URL
 
+    def test_connect_joins_again_after_wifi_drops(
+        self, network_manager, display_manager, fake_network, fake_web_server
+    ):
+        network_manager.connect()
+        display_manager.hide_qr_code()
+        fake_network.address = None
+
+        assert network_manager.url is None
+
+        network_manager.connect()
+
+        assert fake_network.connect_count == 2
+        assert fake_web_server.start_count == 2
+        assert shows_qr_code(display_manager, URL)
+
+    def test_connect_serves_at_the_new_address(
+        self, network_manager, display_manager, fake_network, fake_web_server
+    ):
+        network_manager.connect()
+        fake_network.address = None
+        fake_network.IP_ADDRESS = "192.168.7.20"
+
+        network_manager.connect()
+
+        new_url = page_url("192.168.7.20", SETTINGS_PAGE_PORT)
+        assert fake_web_server.host == "192.168.7.20"
+        assert network_manager.url == new_url
+        assert shows_qr_code(display_manager, new_url)
+
 
 class TestNetworkManagerServe:
     async def test_serve_polls_only_after_connect(
@@ -98,6 +129,16 @@ class TestNetworkManagerServe:
         network_manager.connect()
         await _serve_briefly(network_manager)
         assert fake_web_server.poll_count > 0
+
+    async def test_serve_stops_polling_while_off_wifi(
+        self, network_manager, fake_network, fake_web_server
+    ):
+        network_manager.connect()
+        fake_network.address = None
+
+        await _serve_briefly(network_manager)
+
+        assert fake_web_server.poll_count == 0
 
     async def test_serve_survives_a_failed_request(
         self, network_manager, fake_web_server

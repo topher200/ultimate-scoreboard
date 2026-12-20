@@ -259,17 +259,24 @@ class TestGameControllerKeepsScore:
 
         assert not display_manager._frame.hidden
 
-    async def test_toggle_gender_retries_joining_wifi(
-        self, fake_network, game_controller, network_manager
+    async def test_toggle_gender_does_not_join_wifi(
+        self, fake_network, game_controller
     ):
-        """Test that the toggle gender chord retries joining Wi-Fi."""
+        await game_controller.handle_toggle_gender_button()
+
+        assert fake_network.connect_count == 0
+
+    async def test_reset_joins_wifi_and_shows_the_qr_code(
+        self, display_manager, fake_network, game_controller, network_manager
+    ):
         fake_network.connect_error = OSError("no Wi-Fi")
         network_manager.connect()
         fake_network.connect_error = None
 
-        await game_controller.handle_toggle_gender_button()
+        await game_controller.handle_reset_button()
 
         assert network_manager.url is not None
+        assert display_manager.qr_code_shown
 
     async def test_full_game_workflow(
         self, display_manager, fake_matrix_portal, game_controller, score_manager

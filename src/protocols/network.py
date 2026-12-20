@@ -14,6 +14,10 @@ class NetworkLike(Protocol):
         """
         ...
 
+    def ip_address(self) -> str | None:
+        """Return the board's IP address, or None while the board is off Wi-Fi."""
+        ...
+
 
 class PageLike(Protocol):
     """Protocol defining the page that a WebServerLike serves."""
@@ -31,7 +35,7 @@ class WebServerLike(Protocol):
     """Protocol defining the settings page server."""
 
     def start(self, host: str, port: int, page: PageLike) -> str:
-        """Start serving.
+        """Stop any earlier server, then start serving.
 
         A submit saves the form, then redirects the browser to settings_page.SAVED_PATH so
         that a reload does not submit again.

@@ -29,6 +29,9 @@ class SimulatorNetwork:
     def connect(self) -> str:
         return _lan_address()
 
+    def ip_address(self) -> str | None:
+        return _lan_address()
+
 
 class SimulatorWebServer:
     """Serves one page at "/" with http.server, for phones on the same LAN."""

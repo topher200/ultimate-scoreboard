@@ -80,12 +80,13 @@ class GameController:
         self._clear_timing_indicator()
 
     async def handle_reset_button(self) -> None:
-        """Reset scores to 0-0, clear the timing indicator, and update the display."""
+        """Reset scores to 0-0, then join Wi-Fi if needed and show the settings page's QR code."""
         log("RESET pressed! Resetting scores to 0-0...")
         self._score_manager.reset()
         self._redraw_scores()
         self._clear_timing_indicator()
         self._update_gender_matchup_display()
+        self._network_manager.connect()
 
     async def handle_toggle_gender_button(self) -> None:
         """Handle toggle gender button press.
@@ -98,9 +99,6 @@ class GameController:
         log(f"Starting gender updated: {starting_gender}")
 
         self._update_gender_matchup_display()
-
-        # Semi-hack: this chord also retries joining Wi-Fi
-        self._network_manager.connect()
 
     def set_team_names(self, left_team: str, right_team: str) -> None:
         """Set team names on the display.

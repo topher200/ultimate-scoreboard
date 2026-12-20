@@ -127,7 +127,7 @@ def create_chord_callbacks(
     """Create chord callback mapping for hardware manager.
 
     Chords fire when one button is held and the other is tapped:
-    - Hold LEFT, tap RIGHT → toggle gender matchup and retry joining Wi-Fi
+    - Hold LEFT, tap RIGHT → toggle gender matchup
     - Hold RIGHT, tap LEFT → undo last point
 
     :param game_controller: GameController instance
