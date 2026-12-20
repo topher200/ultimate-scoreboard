@@ -14,7 +14,13 @@ from src.app_setup import (
 )
 from src.display_manager import LEFT_TEAM, RIGHT_TEAM
 from src.hardware_manager import KEY_NUMBER_BUTTON_LEFT, KEY_NUMBER_BUTTON_RIGHT
-from src.settings_store import LEFT_TEAM_NAME, RIGHT_TEAM_NAME, SettingsStore
+from src.settings_store import (
+    DEFAULT_SETTINGS,
+    LEFT_TEAM_NAME,
+    RIGHT_TEAM_NAME,
+    SHOW_MMP_FRAME,
+    SettingsStore,
+)
 
 
 class TestDismissQrCodeFirst:
@@ -91,11 +97,18 @@ class TestInitializeApplication:
 
 
 class TestCreateManagers:
-    def test_boot_shows_saved_names_and_saving_applies_new_ones(
+    def test_boot_shows_default_names_and_saving_applies_new_ones(
         self, fake_matrix_portal, fake_keys, fake_network, fake_web_server
     ):
         nvm = bytearray(256)
-        SettingsStore(nvm).save({LEFT_TEAM_NAME: "Phoenix", RIGHT_TEAM_NAME: "Tigers"})
+        SettingsStore(nvm).save(
+            {
+                **DEFAULT_SETTINGS,
+                LEFT_TEAM_NAME: "Phoenix",
+                RIGHT_TEAM_NAME: "Tigers",
+                SHOW_MMP_FRAME: True,
+            }
+        )
         managers = create_managers(
             fake_matrix_portal, fake_keys, nvm, fake_network, fake_web_server
         )
@@ -103,7 +116,9 @@ class TestCreateManagers:
         initialize_application(managers)
 
         labels = managers.display_manager._labels
-        assert labels[LEFT_TEAM].text == "Phoenix"
+        assert labels[LEFT_TEAM].text == DEFAULT_SETTINGS[LEFT_TEAM_NAME]
+        assert labels[RIGHT_TEAM].text == DEFAULT_SETTINGS[RIGHT_TEAM_NAME]
+        assert SettingsStore(nvm).load()[SHOW_MMP_FRAME]
         assert managers.display_manager.qr_code_shown
 
         fake_web_server.page.save({LEFT_TEAM_NAME: "Fury", RIGHT_TEAM_NAME: "Riot"})
