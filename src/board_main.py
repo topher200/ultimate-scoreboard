@@ -73,7 +73,20 @@ def read_metrics(game_controller: GameController) -> dict:
     return metrics
 
 
-def create_memfault(managers) -> tuple[Telemetry | None, OtaManager | None]:
+def board_serial() -> str:
+    return binascii.hexlify(microcontroller.cpu.uid).decode()
+
+
+def create_http() -> adafruit_requests.Session:
+    return adafruit_requests.Session(
+        get_radio_socketpool(wifi.radio),  # pyrefly: ignore[bad-argument-type]
+        get_radio_ssl_context(wifi.radio),
+    )
+
+
+def create_memfault(
+    managers, http: adafruit_requests.Session
+) -> tuple[Telemetry | None, OtaManager | None]:
     """Return Telemetry and an OtaManager.
 
     Both are None without a Memfault project key. The OtaManager is None for a dev build.
@@ -81,12 +94,8 @@ def create_memfault(managers) -> tuple[Telemetry | None, OtaManager | None]:
     project_key = os.getenv("MEMFAULT_PROJECT_KEY")
     if not project_key:
         return None, None
-    http = adafruit_requests.Session(
-        get_radio_socketpool(wifi.radio),  # pyrefly: ignore[bad-argument-type]
-        get_radio_ssl_context(wifi.radio),
-    )
     device = DeviceInfo(
-        serial=binascii.hexlify(microcontroller.cpu.uid).decode(),
+        serial=board_serial(),
         hardware_version=HARDWARE_VERSION,
         software_type=SOFTWARE_TYPE,
         software_version=VERSION,
@@ -146,16 +155,17 @@ async def main():
         )
         return
 
-    # Initialize managers
+    http = create_http()
     managers = create_managers(
         matrixportal,
         keys,
         microcontroller.nvm,
         BoardNetwork(matrixportal.network),
         WebServer(),
+        http,
     )
 
-    telemetry, ota_manager = create_memfault(managers)
+    telemetry, ota_manager = create_memfault(managers, http)
 
     # Initialize application state
     initialize_application(managers, ota_manager, telemetry)

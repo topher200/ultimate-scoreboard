@@ -9,6 +9,7 @@ RIGHT_TEAM_NAME = "right_team_name"
 SHOW_WMP_FRAME = "show_wmp_frame"
 SHOW_MMP_FRAME = "show_mmp_frame"
 MARCH_WMP_FRAME = "march_wmp_frame"
+NOTIFY_WEBHOOK_URL = "notify_webhook_url"
 
 DEFAULT_SETTINGS = {
     LEFT_TEAM_NAME: "AWAY",
@@ -16,6 +17,7 @@ DEFAULT_SETTINGS = {
     SHOW_WMP_FRAME: True,
     SHOW_MMP_FRAME: False,
     MARCH_WMP_FRAME: True,
+    NOTIFY_WEBHOOK_URL: "",
 }
 
 _TEAM_NAMES = (LEFT_TEAM_NAME, RIGHT_TEAM_NAME)

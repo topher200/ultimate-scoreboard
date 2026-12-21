@@ -12,6 +12,7 @@ from src.hardware_manager import (
     HardwareManager,
 )
 from src.network_manager import NetworkManager
+from src.notifier import Notifier
 from src.score_manager import ScoreManager
 from src.settings_page import SettingsPage
 from src.settings_store import SettingsStore
@@ -35,7 +36,9 @@ class Managers(NamedTuple):
     settings_store: SettingsStore
 
 
-def create_managers(matrixportal, keys, nvm, network, web_server) -> Managers:
+def create_managers(
+    matrixportal, keys, nvm, network, web_server, http=None
+) -> Managers:
     """Initialize all application managers.
 
     :param matrixportal: MatrixPortal instance (real or simulator)
@@ -43,6 +46,7 @@ def create_managers(matrixportal, keys, nvm, network, web_server) -> Managers:
     :param nvm: Byte buffer that keeps settings across reboots
     :param network: Network that joins Wi-Fi (real or simulator)
     :param web_server: Server for the settings page (real or simulator)
+    :param http: HTTP session that posts the settings page link to the saved webhook, or None
     :return: Managers named tuple containing all initialized managers
     """
     display_manager = DisplayManager(matrixportal)
@@ -57,6 +61,7 @@ def create_managers(matrixportal, keys, nvm, network, web_server) -> Managers:
         display_manager,
         web_server,
         SettingsPage(settings_store, on_settings_saved),
+        None if http is None else Notifier(http, settings_store).send_settings_url,
     )
     score_manager = ScoreManager()
     gender_manager = GenderManager()
@@ -127,7 +132,7 @@ def create_chord_callbacks(
     """Create chord callback mapping for hardware manager.
 
     Chords fire when one button is held and the other is tapped:
-    - Hold LEFT, tap RIGHT → toggle gender matchup and retry joining Wi-Fi
+    - Hold LEFT, tap RIGHT → toggle gender matchup
     - Hold RIGHT, tap LEFT → undo last point
 
     :param game_controller: GameController instance

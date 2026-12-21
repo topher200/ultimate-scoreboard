@@ -6,6 +6,7 @@ from src.settings_store import (
     DEFAULT_SETTINGS,
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
+    NOTIFY_WEBHOOK_URL,
     RIGHT_TEAM_NAME,
     SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
@@ -29,6 +30,7 @@ class TestSettingsStore:
             SHOW_WMP_FRAME: False,
             SHOW_MMP_FRAME: True,
             MARCH_WMP_FRAME: False,
+            NOTIFY_WEBHOOK_URL: "https://example.com/api/webhook/abc",
         }
         settings_store.save(saved)
 

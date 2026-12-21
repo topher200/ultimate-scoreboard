@@ -6,6 +6,7 @@ from src.settings_store import (
     DEFAULT_SETTINGS,
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
+    NOTIFY_WEBHOOK_URL,
     RIGHT_TEAM_NAME,
     SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
@@ -40,7 +41,7 @@ p{{color:#8c8}}
 footer{{color:#888;margin-top:2em}}
 </style></head><body>
 <h1>Scoreboard</h1>
-<form method="post" action="/">{fields}{checkboxes}
+<form method="post" action="/">{fields}{checkboxes}{webhook}
 <button type="submit">Save</button>
 </form>{message}
 <footer>Version {version}</footer>
@@ -50,6 +51,11 @@ _FIELD = """
 <label style="color:{color}" for="{key}">{label}</label>
 <input id="{key}" name="{key}" value="{value}" maxlength="{max_length}" autocomplete="off">"""
 
+_WEBHOOK = """
+<label for="{key}">Notification webhook URL</label>
+<input id="{key}" name="{key}" type="url" value="{value}" maxlength="{max_length}"
+ autocomplete="off">"""
+
 # The hidden input submits "0" when the box is unchecked; a checked box submits
 # "1" first, and the form decoders keep the first value of each field.
 _CHECKBOX = """
@@ -57,6 +63,7 @@ _CHECKBOX = """
 <input type="hidden" name="{key}" value="0">"""
 
 MAX_NAME_LENGTH = 16
+MAX_WEBHOOK_LENGTH = 200
 
 
 def page_url(host: str, port: int) -> str:
@@ -133,6 +140,9 @@ class SettingsPage:
         for key, _ in _CHECKBOXES:
             if key in form:
                 settings[key] = form[key] == "1"
+        if NOTIFY_WEBHOOK_URL in form:
+            webhook = form[NOTIFY_WEBHOOK_URL].strip()[:MAX_WEBHOOK_LENGTH]
+            settings[NOTIFY_WEBHOOK_URL] = webhook
         self._store.save(settings)
         self._on_save(settings)
 
@@ -160,6 +170,15 @@ class SettingsPage:
             )
             for key, label in _CHECKBOXES
         )
+        webhook = _WEBHOOK.format(
+            key=NOTIFY_WEBHOOK_URL,
+            value=_escape(settings[NOTIFY_WEBHOOK_URL]),
+            max_length=MAX_WEBHOOK_LENGTH,
+        )
         return _PAGE.format(
-            fields=fields, checkboxes=checkboxes, message=message, version=VERSION
+            fields=fields,
+            checkboxes=checkboxes,
+            webhook=webhook,
+            message=message,
+            version=VERSION,
         )
