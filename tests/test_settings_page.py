@@ -16,6 +16,7 @@ from src.settings_store import (
     DEFAULT_SETTINGS,
     LEFT_TEAM_NAME,
     MARCH_WMP_FRAME,
+    NOTIFY_WEBHOOK_URL,
     RIGHT_TEAM_NAME,
     SHOW_MMP_FRAME,
     SHOW_WMP_FRAME,
@@ -86,6 +87,7 @@ class TestSettingsPage:
             SHOW_WMP_FRAME: False,
             SHOW_MMP_FRAME: True,
             MARCH_WMP_FRAME: False,
+            NOTIFY_WEBHOOK_URL: "https://example.com/api/webhook/abc",
         }
         settings_store.save(saved)
 
@@ -179,3 +181,24 @@ class TestPageUrl:
 
     def test_url_is_alphanumeric_for_its_qr_code(self):
         assert is_alphanumeric(page_url("255.255.255.255", 81))
+
+
+def test_saves_and_shows_the_webhook_url(settings_store):
+    page = SettingsPage(settings_store, lambda settings: None)
+
+    page.save({NOTIFY_WEBHOOK_URL: " https://example.com/api/webhook/abc "})
+
+    assert (
+        settings_store.load()[NOTIFY_WEBHOOK_URL]
+        == "https://example.com/api/webhook/abc"
+    )
+    assert 'value="https://example.com/api/webhook/abc"' in page.render()
+
+
+def test_saving_a_blank_webhook_url_clears_it(settings_store):
+    page = SettingsPage(settings_store, lambda settings: None)
+    page.save({NOTIFY_WEBHOOK_URL: "https://example.com/api/webhook/abc"})
+
+    page.save({NOTIFY_WEBHOOK_URL: ""})
+
+    assert not settings_store.load()[NOTIFY_WEBHOOK_URL]

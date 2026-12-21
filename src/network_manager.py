@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
-from src.compat import TYPE_CHECKING
+from src.compat import TYPE_CHECKING, Callable
 from src.log import WARNING, log
 from src.protocols import NetworkLike, PageLike, WebServerLike
 
@@ -29,6 +29,7 @@ class NetworkManager:
         display_manager: DisplayManager,
         web_server: WebServerLike,
         page: PageLike,
+        on_page_started: Callable[[str], None] | None = None,
     ):
         """Initialize NetworkManager.
 
@@ -36,11 +37,13 @@ class NetworkManager:
         :param display_manager: DisplayManager for the Wi-Fi search screen and QR code
         :param web_server: Server for the settings page
         :param page: Settings page to serve
+        :param on_page_started: Called with the URL when the page starts
         """
         self._network = network
         self._display_manager = display_manager
         self._web_server = web_server
         self._page = page
+        self._on_page_started = on_page_started
         self._url: str | None = None
 
     @property
@@ -66,6 +69,8 @@ class NetworkManager:
             self._display_manager.hide_wifi_search()
         log(f"Settings page: {self._url}")
         self._display_manager.show_qr_code(self._url)
+        if self._on_page_started is not None:
+            self._on_page_started(self._url)
 
     async def serve(self) -> None:
         """Answer settings page requests forever."""

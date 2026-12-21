@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from fakes import FakeNetwork
-from src.network_manager import SETTINGS_PAGE_PORT
+from src.network_manager import SETTINGS_PAGE_PORT, NetworkManager
 from src.settings_page import page_url
 from tests.qr_code import shows_qr_code
 
@@ -108,3 +108,22 @@ class TestNetworkManagerServe:
         await _serve_briefly(network_manager)
 
         assert fake_web_server.poll.call_count > 1
+
+
+class TestNetworkManagerOnPageStarted:
+    def test_called_with_the_url_once_when_the_page_starts(
+        self, fake_network, display_manager, fake_web_server
+    ):
+        started = []
+        network_manager = NetworkManager(
+            fake_network,
+            display_manager,
+            fake_web_server,
+            MagicMock(return_value=""),
+            started.append,
+        )
+
+        network_manager.connect()
+        network_manager.connect()
+
+        assert started == [URL]
