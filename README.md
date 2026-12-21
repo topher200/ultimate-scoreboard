@@ -13,7 +13,7 @@ A wireless scoreboard for Ultimate, built on an Adafruit MatrixPortal S3 driving
 | Hold Right, tap Left | Undo last point |
 | Both held ~5s | Restart into the legibility lab, or back to the scoreboard |
 
-- **Team names** are set from a web page that the board serves. When the board joins Wi-Fi, it shows a QR code for the page, with the page's address below it. Scan the code, or type the address into a browser, on a phone on the same network. Then enter the names and tap Save. Saving or pressing any button hides the QR code; that press does nothing else. The board keeps the names across reboots.
+- **Team names** are set from a web page that the board serves. When the board joins Wi-Fi, it shows a QR code for the page, with the page's address below it. Scan the code, or type the address into a browser, on a phone on the same network. Then enter the names and tap Save. Saving or pressing any button hides the QR code; that press does nothing else. Each restart sets the names back to AWAY and HOME. The board keeps the border settings across reboots.
 - **Gender matchup** cycles automatically (WMP2 → MMP1 → MMP2 → WMP1). Use the toggle chord to switch whether the first point starts as WMP or MMP.
 - **Border** frames the screen in magenta for WMP points, and stays dark next to the team names. After each score, its dashes rotate for a short time. Checkboxes on the settings page turn the WMP border off, turn on a cyan border for MMP points, or turn off the rotation.
 - **Timing dots** appear after each score and fade out — a visual indicator that the score was registered.

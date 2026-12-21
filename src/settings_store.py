@@ -18,6 +18,8 @@ DEFAULT_SETTINGS = {
     MARCH_WMP_FRAME: True,
 }
 
+_TEAM_NAMES = (LEFT_TEAM_NAME, RIGHT_TEAM_NAME)
+
 # Bytes at the start of the memory that hold the length of the JSON after them
 _LENGTH_BYTES = 2
 
@@ -50,6 +52,15 @@ class SettingsStore:
                 if isinstance(saved.get(key), type(default)):
                     settings[key] = saved[key]
         return settings
+
+    def clear_team_names(self) -> None:
+        """Set the team names back to their defaults, and keep the other settings."""
+        settings = self.load()
+        if all(settings[key] == DEFAULT_SETTINGS[key] for key in _TEAM_NAMES):
+            return
+        for key in _TEAM_NAMES:
+            settings[key] = DEFAULT_SETTINGS[key]
+        self.save(settings)
 
     def save(self, settings: dict) -> None:
         """Save settings, replacing what was saved before."""

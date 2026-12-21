@@ -58,3 +58,27 @@ class TestSettingsStore:
 
         with pytest.raises(ValueError):
             store.save({LEFT_TEAM_NAME: "x" * 100})
+
+
+class TestClearTeamNames:
+    def test_sets_default_names_and_keeps_other_settings(self, settings_store):
+        settings_store.save(
+            {
+                **DEFAULT_SETTINGS,
+                LEFT_TEAM_NAME: "Phoenix",
+                RIGHT_TEAM_NAME: "Tigers",
+                SHOW_WMP_FRAME: False,
+            }
+        )
+
+        settings_store.clear_team_names()
+
+        assert settings_store.load() == {**DEFAULT_SETTINGS, SHOW_WMP_FRAME: False}
+
+    def test_writes_nothing_when_names_are_defaults(self):
+        nvm = bytearray(256)
+        store = SettingsStore(nvm)
+
+        store.clear_team_names()
+
+        assert nvm == bytearray(256)
